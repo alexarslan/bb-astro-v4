@@ -1,4 +1,5 @@
 import { z, defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
 
 const metadataDefinition = () =>
   z
@@ -46,9 +47,18 @@ const metadataDefinition = () =>
     .optional();
 
 const postCollection = defineCollection({
+  // Astro 6+ needs an explicit loader. Posts stay as Markdown files in src/content/post;
+  // generateId keeps the id equal to the file path without the extension, and the
+  // front-matter `slug` (or that id) becomes the URL slug in src/utils/blog.ts.
+  loader: glob({
+    pattern: '**/*.{md,mdx}',
+    base: './src/content/post',
+    generateId: ({ entry }) => entry.replace(/\.(md|mdx)$/, ''),
+  }),
   schema: z.object({
-    publishDate: z.date().optional(),
-    updateDate: z.date().optional(),
+    slug: z.string().optional(),
+    publishDate: z.coerce.date().optional(),
+    updateDate: z.coerce.date().optional(),
     draft: z.boolean().optional(),
 
     title: z.string(),

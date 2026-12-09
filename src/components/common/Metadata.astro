@@ -1,14 +1,23 @@
 ---
 import merge from 'lodash.merge';
-import { AstroSeo } from '@astrolib/seo';
 
-import type { Props as AstroSeoProps } from '@astrolib/seo';
+// Local type for the SEO props (the unmaintained @astrolib/seo package used to
+// provide it). The tags are written inline below.
+type AstroSeoProps = {
+  title?: string;
+  titleTemplate?: string;
+  canonical?: string;
+  noindex?: boolean;
+  nofollow?: boolean;
+  description?: string;
+  openGraph?: Record<string, unknown>;
+  twitter?: Record<string, unknown>;
+};
 
 import { SITE, METADATA, I18N } from 'astrowind:config';
 import type { MetaData } from '~/types';
 import { getCanonical } from '~/utils/permalinks';
 
-import { adaptOpenGraphImages } from '~/utils/images';
 
 export interface Props extends MetaData {
   dontUseTitleTemplate?: boolean;
@@ -25,6 +34,7 @@ const {
 } = Astro.props;
 
 const seoProps: AstroSeoProps = merge(
+  {} as AstroSeoProps,
   {
     title: '',
     titleTemplate: '%s',
@@ -63,6 +73,53 @@ const seoProps: AstroSeoProps = merge(
     twitter: twitter,
   }
 );
+
+// SEO values, computed here so the template below stays plain markup.
+const finalTitle = seoProps.titleTemplate
+  ? seoProps.titleTemplate.replace('%s', seoProps.title ?? '')
+  : (seoProps.title ?? '');
+import { adaptOpenGraphImages } from '~/utils/images';
+
+type SocialImage = { url: string; width?: number; height?: number; alt?: string };
+type SocialMeta = {
+  url?: string;
+  site_name?: string;
+  type?: string;
+  locale?: string;
+  images?: SocialImage[];
+  cardType?: string;
+  site?: string;
+  handle?: string;
+};
+
+const card = (seoProps.openGraph ?? {}) as SocialMeta;
+const twitterCard = (seoProps.twitter ?? {}) as SocialMeta;
+const images = await adaptOpenGraphImages(card.images ?? [], Astro.site);
+const openGraphCard = { ...card, images };
+const cardType = twitterCard.cardType ?? (images.length ? 'summary_large_image' : 'summary');
 ---
 
-<AstroSeo {...{ ...seoProps, openGraph: await adaptOpenGraphImages(seoProps?.openGraph, Astro.site) }} />
+{finalTitle ? <title>{finalTitle}</title> : null}
+{seoProps.description ? <meta name="description" content={seoProps.description} /> : null}
+{seoProps.canonical ? <link rel="canonical" href={seoProps.canonical} /> : null}
+<meta name="robots" content={seoProps.noindex ? 'noindex, nofollow' : 'index, follow'} />
+{openGraphCard.url ? <meta property="og:url" content={openGraphCard.url} /> : null}
+{openGraphCard.site_name ? <meta property="og:site_name" content={openGraphCard.site_name} /> : null}
+{openGraphCard.type ? <meta property="og:type" content={openGraphCard.type} /> : null}
+{openGraphCard.locale ? <meta property="og:locale" content={openGraphCard.locale} /> : null}
+{seoProps.title ? <meta property="og:title" content={seoProps.title} /> : null}
+{seoProps.description ? <meta property="og:description" content={seoProps.description} /> : null}
+{openGraphCard.images.map((img) => (
+  <Fragment>
+    <meta property="og:image" content={img.url} />
+    {img.width ? <meta property="og:image:width" content={String(img.width)} /> : null}
+    {img.height ? <meta property="og:image:height" content={String(img.height)} /> : null}
+    {img.alt ? <meta property="og:image:alt" content={img.alt} /> : null}
+  </Fragment>
+))}
+<meta name="twitter:card" content={cardType} />
+{twitterCard.site ? <meta name="twitter:site" content={twitterCard.site} /> : null}
+{twitterCard.handle ? <meta name="twitter:creator" content={twitterCard.handle} /> : null}
+{seoProps.title ? <meta name="twitter:title" content={seoProps.title} /> : null}
+{seoProps.description ? <meta name="twitter:description" content={seoProps.description} /> : null}
+{openGraphCard.images[0]?.url ? <meta name="twitter:image" content={openGraphCard.images[0].url} /> : null}

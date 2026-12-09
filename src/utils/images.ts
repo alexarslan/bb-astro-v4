@@ -1,6 +1,14 @@
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import type { OpenGraph } from '@astrolib/seo';
+// Local copy of the OpenGraph type from the unmaintained @astrolib/seo package.
+export type OpenGraph = {
+  url?: string;
+  site_name?: string;
+  images?: Array<{ url: string; width?: number; height?: number; alt?: string }>;
+  locale?: string;
+  type?: string;
+  [key: string]: unknown;
+};
 
 const load = async function () {
   let images: Record<string, () => Promise<unknown>> | undefined = undefined;

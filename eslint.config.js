@@ -34,6 +34,14 @@ export default [
     },
   },
   {
+    // Tailwind 4 reads its config from CSS with @config, so tailwind.config.cjs
+    // stays CommonJS and cannot use import statements.
+    files: ['tailwind.config.cjs'],
+    rules: {
+      '@typescript-eslint/no-var-requires': 'off',
+    },
+  },
+  {
     // Define the configuration for `<script>` tag.
     // Script in `<script>` is assigned a virtual file name with the `.js` extension.
     files: ['**/*.{ts,tsx}', '**/*.astro/*.js'],
